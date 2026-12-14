@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMGameAnalytics_API",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMGameAnalytics_API",
+  "parent":{"name":"ExtensionCore","path":"folders/ExtensionCore.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

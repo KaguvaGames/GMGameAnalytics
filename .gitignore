@@ -1,0 +1,11 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# linker leftovers (the built libraries themselves are kept)
+source/GMGameAnalytics_gml/extensions/GMGameAnalytics/*.pdb
+source/GMGameAnalytics_gml/extensions/GMGameAnalytics/*.lib
+source/GMGameAnalytics_gml/extensions/GMGameAnalytics/*.exp
+# local test outputs
+ga_autotest_*.txt
+.DS_Store

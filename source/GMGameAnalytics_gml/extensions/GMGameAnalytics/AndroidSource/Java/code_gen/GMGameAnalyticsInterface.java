@@ -1,0 +1,60 @@
+// ##### extgen :: Auto-generated file do not edit!! #####
+
+package ${YYAndroidPackageName};
+import ${YYAndroidPackageName}.GMExtWire.GMFunction;
+import ${YYAndroidPackageName}.GMExtWire.GMValue;
+import ${YYAndroidPackageName}.enums.*;
+
+public interface GMGameAnalyticsInterface {
+    public int gameanalytics_set_enabled_info_log(boolean enabled);
+    public int gameanalytics_set_enabled_verbose_log(boolean enabled);
+    public int gameanalytics_set_log_callback(GMFunction callback);
+    public int gameanalytics_clear_log_callback();
+    public String gameanalytics_last_error();
+    public String gameanalytics_get_version();
+    public int gameanalytics_set_sandbox(boolean enabled);
+    public int gameanalytics_configure_build(String build);
+    public int gameanalytics_configure_game_engine_version(String version);
+    public int gameanalytics_configure_user_id(String user_id);
+    public int gameanalytics_configure_external_user_id(String user_id);
+    public int gameanalytics_configure_available_custom_dimensions(int index, String values);
+    public int gameanalytics_configure_available_resource_currencies(String values);
+    public int gameanalytics_configure_available_resource_item_types(String values);
+    public int gameanalytics_initialize(String game_key, String secret_key);
+    public boolean gameanalytics_is_initialized();
+    public int gameanalytics_add_business_event(String currency, int amount, String item_type, String item_id, String cart_type, String fields, boolean merge_fields);
+    public int gameanalytics_add_business_event_with_receipt(String currency, int amount, String item_type, String item_id, String cart_type, String receipt, String signature, String fields, boolean merge_fields);
+    public int gameanalytics_add_resource_event(int flow, String currency, double amount, String item_type, String item_id, String fields, boolean merge_fields);
+    public int gameanalytics_add_progression_event(int status, String progression01, String progression02, String progression03, String fields, boolean merge_fields);
+    public int gameanalytics_add_progression_event_with_score(int status, String progression01, String progression02, String progression03, int score, String fields, boolean merge_fields);
+    public int gameanalytics_add_design_event(String event_id, String fields, boolean merge_fields);
+    public int gameanalytics_add_design_event_with_value(String event_id, double value, String fields, boolean merge_fields);
+    public int gameanalytics_add_error_event(int severity, String message, String fields, boolean merge_fields);
+    public int gameanalytics_add_ad_event(int action, int ad_type, String sdk_name, String placement, String fields, boolean merge_fields);
+    public int gameanalytics_add_ad_event_with_duration(int action, int ad_type, String sdk_name, String placement, double duration_ms, String fields, boolean merge_fields);
+    public int gameanalytics_add_ad_event_with_no_ad_reason(int action, int ad_type, String sdk_name, String placement, int reason, String fields, boolean merge_fields);
+    public int gameanalytics_add_impression_event(String ad_network_name, String ad_network_version, String impression_json);
+    public int gameanalytics_set_custom_dimension(int index, String value);
+    public int gameanalytics_set_global_custom_event_fields(String fields);
+    public int gameanalytics_set_enabled_event_submission(boolean enabled);
+    public int gameanalytics_set_enabled_error_reporting(boolean enabled);
+    public int gameanalytics_set_enabled_advertising_id_tracking(boolean enabled);
+    public int gameanalytics_set_enabled_health_tracking(boolean sdk_init_event, boolean memory_histogram, boolean hardware_info);
+    public int gameanalytics_set_enabled_manual_session_handling(boolean enabled);
+    public int gameanalytics_start_session();
+    public int gameanalytics_end_session();
+    public int gameanalytics_on_suspend();
+    public int gameanalytics_on_resume();
+    public int gameanalytics_on_quit();
+    public double gameanalytics_get_elapsed_session_time();
+    public double gameanalytics_get_elapsed_time_from_all_sessions();
+    public int gameanalytics_set_remote_configs_callback(GMFunction callback);
+    public int gameanalytics_clear_remote_configs_callback();
+    public boolean gameanalytics_is_remote_configs_ready();
+    public String gameanalytics_get_remote_configs_value(String key, String default_value);
+    public String gameanalytics_get_remote_configs_content();
+    public String gameanalytics_get_ab_testing_id();
+    public String gameanalytics_get_ab_testing_variant_id();
+    public String gameanalytics_get_user_id();
+    public String gameanalytics_get_external_user_id();
+}

@@ -1,0 +1,384 @@
+[gml_api]
+module GMGameAnalytics;
+
+// GMGameAnalytics: GameAnalytics (https://gameanalytics.com) for GameMaker, one GML API on every platform:
+//   Windows, macOS, Linux: GameAnalytics C++ SDK 5.4.4 (built in, HTTPS through the OS: WinHTTP, NSURLSession, libcurl)
+//   Android: GameAnalytics Android SDK 7.2.2 (Gradle)     iOS: GameAnalytics iOS SDK 5.2.0 (CocoaPods)
+//   HTML5: GameAnalytics JavaScript SDK 5.1.0 (bundled)
+//
+// Order of calls (the same as every GameAnalytics SDK):
+//   1. optional settings: gameanalytics_set_enabled_verbose_log, gameanalytics_set_sandbox...
+//   2. gameanalytics_configure_* (build, user id, available custom dimensions / resource currencies / item types)
+//   3. gameanalytics_initialize(game_key, secret_key)
+//   4. events: gameanalytics_add_*_event
+//
+// Every function returns a GameAnalyticsResult (Ok = 0) or a value. Ok on an add_*_event call means the event was
+// handed to the SDK: the SDK then validates it (names, lengths, allowed values) and sends it in the background in
+// batches; with verbose logging on, its log says why it rejects an event. gameanalytics_last_error() describes the
+// last result that was not Ok.
+//
+// Custom event fields (`fields`) are a JSON object as text, e.g. json_stringify({ weapon: "axe", level: 3 }) (at most
+// 50 keys; values are strings or numbers), or "" for none. `merge_fields`: true merges them with the global custom
+// fields (gameanalytics_set_global_custom_event_fields), false uses them instead of the global ones.
+//
+// Lists (`values`) are comma-separated text: "ninja,samurai". GameAnalytics never allows commas inside these values.
+//
+// Functions a platform's SDK does not have return Unsupported and do nothing (the table is in the README).
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum GameAnalyticsResult : int32
+{
+    Ok = 0,
+    NotInitialized = -1,     // an event or session call before gameanalytics_initialize
+    AlreadyInitialized = -2, // a configure_* call (or a second initialize) after gameanalytics_initialize
+    InvalidArgument = -3,    // a value out of range (an enum, a dimension index, an empty key...)
+    Unsupported = -4,        // this platform's GameAnalytics SDK has no such feature
+    InternalError = -5       // the SDK threw or could not start (see gameanalytics_last_error)
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsProgressionStatus : int32
+{
+    Start = 1,
+    Complete = 2,
+    Fail = 3
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsResourceFlow : int32
+{
+    Source = 1, // the player gains the resource
+    Sink = 2    // the player spends / loses it
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsErrorSeverity : int32
+{
+    Debug = 1,
+    Info = 2,
+    Warning = 3,
+    Error = 4,
+    Critical = 5
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsAdAction : int32
+{
+    Clicked = 1,
+    Show = 2,
+    FailedShow = 3,
+    RewardReceived = 4,
+    Request = 5, // Android and iOS only
+    Loaded = 6   // Android and iOS only
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsAdType : int32
+{
+    Video = 1,
+    RewardedVideo = 2,
+    Playable = 3,
+    Interstitial = 4,
+    OfferWall = 5,
+    Banner = 6,
+    AppOpen = 7 // Android and iOS only
+}
+
+[global, bind = typed_gml]
+enum GameAnalyticsAdError : int32
+{
+    Unknown = 1,
+    Offline = 2,
+    NoFill = 3,
+    InternalError = 4,
+    InvalidRequest = 5,
+    UnableToPrecache = 6
+}
+
+// Levels of the messages given to gameanalytics_set_log_callback
+[global, bind = typed_gml]
+enum GameAnalyticsLogLevel : int32
+{
+    Error = 0,
+    Warning = 1,
+    Info = 2,
+    Debug = 3,
+    Verbose = 4
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Logging and diagnostics (any time)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Info log: one line per event sent and a few state changes.
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_info_log(enabled : bool) : int32;
+
+// Verbose log: every request and response (JSON bodies, HTTP status). Use it while integrating, never in a release.
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_verbose_log(enabled : bool) : int32;
+
+// Receives the SDK's log lines: callback(level : GameAnalyticsLogLevel, message : string), on the game's thread, the
+// frame after they happen. Pass a new function to replace the old one. Windows, macOS, Linux and HTML5; Android and
+// iOS write their log to logcat / the Xcode console only (Unsupported).
+// On desktop and HTML5 the extension also logs each HTTP response: "[GMGameAnalytics] POST <url> -> 200".
+[global, bind = typed_gml]
+function gameanalytics_set_log_callback(callback : func) : int32;
+
+// Stops calling the log callback.
+[global, bind = typed_gml]
+function gameanalytics_clear_log_callback() : int32;
+
+// The message of the last call that did not return Ok ("" if none yet).
+[global, bind = typed_gml]
+function gameanalytics_last_error() : string;
+
+// Versions: "GMGameAnalytics 1.0.0 / cpp 5.4.4" (the extension and the GameAnalytics SDK of this platform).
+[global, bind = typed_gml]
+function gameanalytics_get_version() : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Configuration (before gameanalytics_initialize; later calls return AlreadyInitialized)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Sends everything to GameAnalytics' sandbox server (sandbox-api.gameanalytics.com) instead of the real one. The
+// sandbox only accepts the public sandbox keys (game key 5c6bcb5402204249437fb5a7a80a4959, secret key
+// 16813a12f718bc5c620f56944e1abc3ea13ccbac): use it to test an integration without a GameAnalytics account.
+// Windows, macOS, Linux, Android, HTML5. iOS: Unsupported (its SDK has no way to change the server).
+[global, bind = typed_gml]
+function gameanalytics_set_sandbox(enabled : bool) : int32;
+
+// The game's build / version, e.g. "1.0.3" or "alpha 12". Shown as "build" in GameAnalytics.
+[global, bind = typed_gml]
+function gameanalytics_configure_build(build : string) : int32;
+
+// The version of GameMaker that made the game: pass GM_runtime_version. Sent as engine_version "gamemaker x.y.z".
+// Optional: without it, the SDK sends no engine version.
+[global, bind = typed_gml]
+function gameanalytics_configure_game_engine_version(version : string) : int32;
+
+// Your own id for the user (instead of the random id the SDK makes and keeps). Must be set before initialize, and
+// the same every session for the same user.
+[global, bind = typed_gml]
+function gameanalytics_configure_user_id(user_id : string) : int32;
+
+// An extra id of yours sent with every event (an account id, a PlayFab id...), next to the SDK's user id.
+// Can also be changed after initialize.
+[global, bind = typed_gml]
+function gameanalytics_configure_external_user_id(user_id : string) : int32;
+
+// The allowed values of custom dimension 1, 2 or 3 (comma-separated, at most 20 values of 1 to 32 characters).
+// gameanalytics_set_custom_dimension only accepts these values.
+[global, bind = typed_gml]
+function gameanalytics_configure_available_custom_dimensions(index : int32, values : string) : int32;
+
+// The resource currencies used by resource events (comma-separated, letters only): "gems,gold".
+[global, bind = typed_gml]
+function gameanalytics_configure_available_resource_currencies(values : string) : int32;
+
+// The resource item types used by resource events (comma-separated): "boost,lives,weapons".
+[global, bind = typed_gml]
+function gameanalytics_configure_available_resource_item_types(values : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Starts the SDK with your game's keys (GameAnalytics > Game settings > Keys). Starts the first session at once
+// (unless manual session handling is on). Returns Ok, AlreadyInitialized, InvalidArgument (an empty key) or
+// InternalError. The SDK then contacts the server in the background; remote configs arrive through
+// gameanalytics_set_remote_configs_callback.
+[global, bind = typed_gml]
+function gameanalytics_initialize(game_key : string, secret_key : string) : int32;
+
+// true after a successful gameanalytics_initialize
+[global, bind = typed_gml]
+function gameanalytics_is_initialized() : bool;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Events (after gameanalytics_initialize)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A real-money purchase. currency: ISO 4217 code ("USD", "EUR"); amount: in cents (99 = 0.99 USD); item_type: a
+// category ("gems_pack"); item_id: the item ("gems_500"); cart_type: where it was bought ("shop", "end_of_level").
+[global, bind = typed_gml]
+function gameanalytics_add_business_event(currency : string, amount : int32, item_type : string, item_id : string, cart_type : string, fields : string, merge_fields : bool) : int32;
+
+// A purchase with its store receipt, so GameAnalytics can validate it.
+// Android: receipt = the purchase's original JSON (Purchase.getOriginalJson()), signature = Purchase.getSignature().
+// iOS: receipt = the transaction id (StoreKit 2: string(Transaction.id)), signature is ignored.
+// Other platforms: Unsupported.
+[global, bind = typed_gml]
+function gameanalytics_add_business_event_with_receipt(currency : string, amount : int32, item_type : string, item_id : string, cart_type : string, receipt : string, signature : string, fields : string, merge_fields : bool) : int32;
+
+// A virtual currency gained (Source) or spent (Sink). currency must be in the resource currencies, item_type in the
+// resource item types configured before initialize. amount > 0.
+[global, bind = typed_gml]
+function gameanalytics_add_resource_event(flow : int32, currency : string, amount : real, item_type : string, item_id : string, fields : string, merge_fields : bool) : int32;
+
+// A level / mission / stage started, completed or failed: up to three levels deep (progression02 and 03 may be "",
+// but 03 needs 02). Fail and Complete need a matching Start before them.
+[global, bind = typed_gml]
+function gameanalytics_add_progression_event(status : int32, progression01 : string, progression02 : string, progression03 : string, fields : string, merge_fields : bool) : int32;
+
+// The same with a score (an integer).
+[global, bind = typed_gml]
+function gameanalytics_add_progression_event_with_score(status : int32, progression01 : string, progression02 : string, progression03 : string, score : int32, fields : string, merge_fields : bool) : int32;
+
+// Anything else you want to count: event_id is up to five parts separated by ":" ("Kill:Sword:Robot").
+[global, bind = typed_gml]
+function gameanalytics_add_design_event(event_id : string, fields : string, merge_fields : bool) : int32;
+
+// A design event with a number (a time, a distance, a score...): GameAnalytics shows sums and means of it.
+[global, bind = typed_gml]
+function gameanalytics_add_design_event_with_value(event_id : string, value : real, fields : string, merge_fields : bool) : int32;
+
+// An error or warning in your game (message: up to 8192 characters).
+[global, bind = typed_gml]
+function gameanalytics_add_error_event(severity : int32, message : string, fields : string, merge_fields : bool) : int32;
+
+// An ad shown / clicked / failed / rewarded. sdk_name: the ad network in lower case ("admob", "ironsource");
+// placement: where in the game ("end_of_level"). Android, iOS and HTML5 (desktop: Unsupported).
+[global, bind = typed_gml]
+function gameanalytics_add_ad_event(action : int32, ad_type : int32, sdk_name : string, placement : string, fields : string, merge_fields : bool) : int32;
+
+// An ad event with how long the ad was shown (rewarded videos, for example), in milliseconds.
+[global, bind = typed_gml]
+function gameanalytics_add_ad_event_with_duration(action : int32, ad_type : int32, sdk_name : string, placement : string, duration_ms : real, fields : string, merge_fields : bool) : int32;
+
+// An ad event that failed (FailedShow), with why: a GameAnalyticsAdError.
+[global, bind = typed_gml]
+function gameanalytics_add_ad_event_with_no_ad_reason(action : int32, ad_type : int32, sdk_name : string, placement : string, reason : int32, fields : string, merge_fields : bool) : int32;
+
+// Ad revenue: an impression-level revenue record from an ad mediation SDK. ad_network_name: "admob", "max",
+// "ironsource", "topon", "hyperbid", "aequus" or "fyber"; ad_network_version: that SDK's version; impression_json: the
+// impression data as JSON text, exactly as the mediation SDK gives it. Android and iOS only.
+[global, bind = typed_gml]
+function gameanalytics_add_impression_event(ad_network_name : string, ad_network_version : string, impression_json : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Dimensions and custom fields (any time; dimensions after configure_available_custom_dimensions)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Sets custom dimension 1, 2 or 3 for the events that follow ("" clears it). The value must be one of the values
+// given to gameanalytics_configure_available_custom_dimensions.
+[global, bind = typed_gml]
+function gameanalytics_set_custom_dimension(index : int32, value : string) : int32;
+
+// Custom fields added to every event, including the ones the SDK sends by itself (session start / end): a JSON
+// object as text, "" or "{}" to clear.
+[global, bind = typed_gml]
+function gameanalytics_set_global_custom_event_fields(fields : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Switches (any time unless said otherwise)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// false: the SDK keeps working but sends and stores nothing (use it while the player has not given consent).
+// true again: sending resumes.
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_event_submission(enabled : bool) : int32;
+
+// Automatic error events for crashes / uncaught exceptions (on by default). Call before initialize.
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_error_reporting(enabled : bool) : int32;
+
+// Advertising id (IDFA on iOS, Google advertising id on Android): false never reads it. Call before initialize.
+// Android and iOS (other platforms: Unsupported, they never read one).
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_advertising_id_tracking(enabled : bool) : int32;
+
+// Health events: the SDK init event (how long init takes), memory use and hardware info. Before initialize.
+// Windows, macOS, Linux, Android and iOS (HTML5: Unsupported).
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_health_tracking(sdk_init_event : bool, memory_histogram : bool, hardware_info : bool) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sessions
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Manual session handling: true = sessions start and end only through gameanalytics_start_session / end_session
+// (otherwise a session starts at initialize and when the game comes back to the foreground, and ends when it goes to
+// the background or quits).
+[global, bind = typed_gml]
+function gameanalytics_set_enabled_manual_session_handling(enabled : bool) : int32;
+
+// Starts a new session (ends the current one first). Manual session handling only.
+[global, bind = typed_gml]
+function gameanalytics_start_session() : int32;
+
+// Ends the current session. Manual session handling only.
+[global, bind = typed_gml]
+function gameanalytics_end_session() : int32;
+
+// The game was paused / sent to the background (ends the session after a while), and resumed. Desktop and HTML5:
+// call them yourself (HTML5: they call the JS SDK's onStop / onResume). Android and iOS follow the app's lifecycle by
+// themselves (these return Ok and do nothing there).
+[global, bind = typed_gml]
+function gameanalytics_on_suspend() : int32;
+
+// The game is back from the background (see gameanalytics_on_suspend).
+[global, bind = typed_gml]
+function gameanalytics_on_resume() : int32;
+
+// Ends the session and sends what is queued. The extension calls it by itself when the game ends.
+[global, finish_fn, bind = typed_gml]
+function gameanalytics_on_quit() : int32;
+
+// Seconds in the current session.
+[global, bind = typed_gml]
+function gameanalytics_get_elapsed_session_time() : real;
+
+// Seconds in every session of this user so far.
+[global, bind = typed_gml]
+function gameanalytics_get_elapsed_time_from_all_sessions() : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Remote configs and A/B testing
+// ---------------------------------------------------------------------------------------------------------------------
+
+// callback(configs_json : string) is called (on the game's thread) each time the remote configs arrive or change,
+// with every config as a JSON object text ({"difficulty":"hard"}). If they are already ready when you set it, it is
+// called once at once (next frame), so a game can always wait for this callback. Pass a new function to replace it.
+[global, bind = typed_gml]
+function gameanalytics_set_remote_configs_callback(callback : func) : int32;
+
+// Stops calling the remote configs callback.
+[global, bind = typed_gml]
+function gameanalytics_clear_remote_configs_callback() : int32;
+
+// true once the remote configs have arrived from the server (or from the cache of an earlier session).
+[global, bind = typed_gml]
+function gameanalytics_is_remote_configs_ready() : bool;
+
+// The value of a remote config, or default_value when there is no such key (or the configs are not ready).
+[global, bind = typed_gml]
+function gameanalytics_get_remote_configs_value(key : string, default_value : string) : string;
+
+// Every remote config as a JSON object text, "{}" when not ready.
+[global, bind = typed_gml]
+function gameanalytics_get_remote_configs_content() : string;
+
+// The A/B test this user is in ("" if none) and its variant.
+[global, bind = typed_gml]
+function gameanalytics_get_ab_testing_id() : string;
+
+// The variant of that A/B test this user gets ("" if none).
+[global, bind = typed_gml]
+function gameanalytics_get_ab_testing_variant_id() : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The user id the SDK sends (the one from configure_user_id, or the random one it made). "" before initialize.
+[global, bind = typed_gml]
+function gameanalytics_get_user_id() : string;
+
+// The external user id ("" if none).
+[global, bind = typed_gml]
+function gameanalytics_get_external_user_id() : string;

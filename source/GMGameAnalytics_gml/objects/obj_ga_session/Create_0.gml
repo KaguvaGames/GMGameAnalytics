@@ -1,0 +1,2 @@
+submission = true;
+manual = false;
