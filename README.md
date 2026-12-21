@@ -219,6 +219,11 @@ Copy the `GMGameAnalytics` extension and the `ExtensionCore` folder's four scrip
 `ExtensionCore_exports`, `GMGameAnalytics_API` with the wrappers and enums, `GMGameAnalytics_web`) into your project. Android also needs
 `minSdk` 23 or higher. iOS needs CocoaPods, which GameMaker runs when it builds the Xcode project.
 
+## Support
+
+GMGameAnalytics is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licences
 
 - GMGameAnalytics: free to use, also in games you sell. Your game's credits must say "Uses GMGameAnalytics by Kaguva Games". See [LICENSE](LICENSE).
