@@ -18,6 +18,19 @@ callback; GameAnalytics' sandbox server.
 
 This extension is not made or endorsed by GameAnalytics. The GameAnalytics SDKs are © GameAnalytics, MIT licence.
 
+## When to use it
+
+**A good choice for:**
+
+- Seeing where players stop, what they earn and spend, and which errors they meet, on computers, Android and the web.
+- Changing values without a new build, and testing two versions of them, with remote configs.
+
+**Better with something else:**
+
+- Knowing which ad brought a player: GMAppsFlyer or GMAdjust is made for that.
+- Finding the exact line of a crash: GMSentry collects crash and error reports for that.
+- An iPhone game that must go out now: the iOS part builds, but it has never been run.
+
 ## Status
 
 Checked on 2026-12-12. The autotest covers argument checks, every event type, sessions, remote configs, the log callback
